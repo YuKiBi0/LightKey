@@ -22,3 +22,4 @@ windres --codepage=65001 app.rc -O coff -o build/app.o
 g++ @flags -mwindows -municode app.cpp build/generator.o build/app.o -lbcrypt -lcomctl32 -lgdiplus -lgdi32 -lshell32 -o build/LightKey.exe
 if ((Get-Item build/LightKey.exe).Length -ge 1MB) { throw 'Size budget exceeded' }
 Get-FileHash build/LightKey.exe
+g++ @flags smoke.cpp build/generator.o build/app.o -lbcrypt -lcomctl32 -lgdiplus -lgdi32 -lshell32 -lpsapi -o build/smoke.exe
