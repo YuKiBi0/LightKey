@@ -26,15 +26,27 @@ Windows 10 / 11 x64 离线密码生成器。单文件运行，无需安装或登
 
 **轻钥不会定时清理剪贴板，退出后也会保留已复制的密码。** 程序使用 [Windows 剪贴板排除标记](https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats) 请求系统跳过历史记录和跨设备同步。能访问当前剪贴板的其他程序仍可读取密码。
 
-易记模式使用 Joseph Bonneau 为 Electronic Frontier Foundation 编制的 [EFF Long Wordlist](https://www.eff.org/dice)，共 7,776 词。构建时校验词表并移除掷骰编号，原词不变。详见 [署名与许可](NOTICE.txt)。
+易记模式使用 Joseph Bonneau 为 Electronic Frontier Foundation 编制的 [EFF Long Wordlist](https://www.eff.org/dice)，共 7,776 词。构建时校验词表并移除掷骰编号，原词不变。详见 [署名与许可](data/NOTICE.txt)。
+
+## 项目结构
+
+| 目录 | 内容 |
+| --- | --- |
+| `src/` | 窗口、绘制、剪贴板和密码生成逻辑 |
+| `resources/` | Windows 图标、应用清单和资源定义 |
+| `data/` | EFF 词表和署名许可 |
+| `tests/` | 生成器单元测试与窗口交互测试 |
+| `scripts/` | PowerShell 构建脚本 |
+| `docs/` | 界面预览 |
+| `build/` | 本地构建产物，包含可直接运行的 LightKey.exe |
 
 ## 开发
 
 使用 PowerShell 7.3+ 和 MSYS2 的 64 位 GCC、binutils。将对应的 `bin` 目录加入 PATH，然后在项目根目录运行以下命令。
 
 ```pwsh
-pwsh.exe -File ./build.ps1
-./build/smoke.exe
+pwsh.exe -File ./scripts/build.ps1
+./build/tests/smoke.exe
 ```
 
-构建脚本运行生成器测试，输出 `build/LightKey.exe` 并检查文件小于 1 MiB。界面测试使用固定示例生成预览。CI 还在临时 Windows 环境中验证复制、收起、等待 31 秒和退出后的剪贴板内容。
+构建脚本运行生成器测试，输出 `build/LightKey.exe` 和 `build/SHA256SUMS.txt`，并检查程序小于 1 MiB。界面测试使用固定示例生成预览。CI 还在临时 Windows 环境中验证复制、收起、等待 31 秒和退出后的剪贴板内容。
