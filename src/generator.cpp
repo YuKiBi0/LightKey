@@ -6,7 +6,7 @@
 
 namespace light {
 namespace {
-constexpr char words[][10] = {
+constexpr char words[][maxWordLength + 1] = {
 #include "words.inc"
 };
 static_assert(sizeof words / sizeof *words == 7776);
