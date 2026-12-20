@@ -1,0 +1,4 @@
+* text=auto eol=lf
+eff_large_wordlist.txt -text
+*.ico binary
+*.png binary
