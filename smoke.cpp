@@ -45,7 +45,7 @@ int main(int argc,char** argv) {
     v.hotkey=true;
     layout(true);
     v.dpi = 96;
-    wcscpy(v.secret.text,L"RvCbJjzmdRgQ6KLFWrPM3vxoJWiHWZNi");
+    wcscpy(v.secret.text,L"F7kMt9RxvZ2hQb6Wp4YjTn8Da3Ncq5Ls");
     render(L"build/random.png");
     click(Second);
     assert(v.options.symbols && Button_GetCheck(part[Second])==BST_CHECKED);
@@ -63,7 +63,7 @@ int main(int argc,char** argv) {
     click(RandomTab);
     assert(v.options.symbols && wcslen(v.secret.text)==64);
     v.dpi=144;
-    wcscpy(v.secret.text,L"RvCbJjzmdRgQ6KLFWrPM3vxoJWiHWZNi!a2G68ty@pT56?8x_ns4lkm56+D21!f2");
+    wcscpy(v.secret.text,L"F7kMt9RxvZ2hQb6Wp4YjTn8Da3Ncq5Ls!a2G68ty@pT56?8x_ns4lkm56+D21!f2");
     render(L"build/long.png");
     click(Close);
     assert(!v.secret.text[0]);
@@ -73,13 +73,14 @@ int main(int argc,char** argv) {
         click(Copy);
         assert(!v.secret.text[0] && !IsWindowVisible(win));
         assert(IsClipboardFormatAvailable(RegisterClipboardFormatW(L"ExcludeClipboardContentFromMonitorProcessing")));
-        DestroyWindow(win);
         MSG msg;
         const auto start = GetTickCount64();
         while (GetTickCount64()-start < 31000) {
             while (PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)) DispatchMessageW(&msg);
             Sleep(100);
         }
+        assert(IsClipboardFormatAvailable(CF_UNICODETEXT));
+        DestroyWindow(win);
         assert(OpenClipboard(nullptr));
         const auto data = GetClipboardData(CF_UNICODETEXT);
         assert(data);

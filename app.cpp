@@ -21,7 +21,7 @@ void installTray() {
     tray.uFlags = NIF_MESSAGE|NIF_ICON|NIF_TIP;
     tray.uCallbackMessage = trayMsg;
     tray.hIcon = v.icon;
-    lstrcpyW(tray.szTip,v.hotkey ? L"LightKey  ·  Ctrl + Alt + P" : L"LightKey");
+    lstrcpyW(tray.szTip,v.hotkey ? L"密码生成器  ·  Ctrl + Alt + P" : L"密码生成器");
     hasTray = Shell_NotifyIconW(NIM_ADD,&tray);
 }
 
@@ -86,7 +86,7 @@ void command(int id) {
     if (id==Close) { hideWindow(); return; }
     if (id==Copy) {
         if (copyPassword(win,v.secret.text)) hideWindow();
-        else MessageBoxW(win,L"无法写入剪贴板，请稍后重试。",L"LightKey",MB_ICONWARNING);
+        else MessageBoxW(win,L"无法写入剪贴板，请稍后重试。",L"密码生成器",MB_ICONWARNING);
         return;
     }
     if (id>=RandomTab && id<=PinTab) {
@@ -163,8 +163,8 @@ void menu() {
     POINT pt;
     GetCursorPos(&pt);
     HMENU popup = CreatePopupMenu();
-    AppendMenuW(popup,MF_STRING,1,L"打开 LightKey");
-    AppendMenuW(popup,MF_STRING,2,L"关于轻钥");
+    AppendMenuW(popup,MF_STRING,1,L"打开密码生成器");
+    AppendMenuW(popup,MF_STRING,2,L"关于密码生成器");
     AppendMenuW(popup,MF_SEPARATOR,0,nullptr);
     AppendMenuW(popup,MF_STRING,3,L"退出");
     SetForegroundWindow(win);
@@ -172,11 +172,11 @@ void menu() {
     DestroyMenu(popup);
     PostMessageW(win,WM_NULL,0,0);
     if (choice==1) showWindow();
-    if (choice==2) MessageBoxW(win,L"LightKey 轻钥  1.0.0\n\n"
+    if (choice==2) MessageBoxW(win,L"密码生成器  1.0.0\n\n"
         L"本机生成，不保存密码历史。\n\n"
         L"EFF Long Wordlist · Joseph Bonneau, EFF\n"
         L"https://www.eff.org/dice\nCC BY 4.0 · https://creativecommons.org/licenses/by/4.0/",
-        L"关于轻钥",MB_OK);
+        L"关于密码生成器",MB_OK);
     if (choice==3) DestroyWindow(win);
 }
 
@@ -187,7 +187,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_NCHITTEST: {
         POINT p{GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};
         ScreenToClient(hwnd,&p);
-        return p.y<v.px(58) && p.x<v.px(395) ? HTCAPTION : HTCLIENT;
+        return p.y<v.px(23) || p.x<v.px(23) || p.x>v.px(width-23) ? HTCAPTION : HTCLIENT;
     }
     case WM_ERASEBKGND: return 1;
     case WM_PRINTCLIENT: paint(reinterpret_cast<HDC>(wp),v,Panel); return 0;
@@ -213,7 +213,9 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         return 0;
     case WM_HOTKEY: case openMsg: showWindow(); return 0;
     case trayMsg:
-        if (lp==WM_LBUTTONUP) showWindow();
+        if (lp==WM_LBUTTONUP) {
+            if (IsWindowVisible(win) && !IsIconic(win)) hideWindow(); else showWindow();
+        }
         if (lp==WM_RBUTTONUP) menu();
         return 0;
     case WM_CLOSE: hideWindow(); return 0;
@@ -236,7 +238,7 @@ bool create(HINSTANCE instance) {
     wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);
     wc.lpszClassName=className;
     if (!RegisterClassW(&wc)) return false;
-    win=CreateWindowExW(WS_EX_TOOLWINDOW,className,L"LightKey 轻钥",
+    win=CreateWindowExW(WS_EX_TOOLWINDOW,className,L"密码生成器",
         WS_POPUP|WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,0,0,1,1,nullptr,nullptr,instance,nullptr);
     if (!win) return false;
     v.dpi = GetDpiForWindow(win);
@@ -258,7 +260,7 @@ int run(HINSTANCE instance) {
     v.hotkey = RegisterHotKey(win,1,MOD_CONTROL|MOD_ALT|MOD_NOREPEAT,'P');
     installTray();
     showWindow();
-    if (!v.hotkey) MessageBoxW(win,L"Ctrl + Alt + P 已被占用，可点击托盘图标打开轻钥。",L"LightKey",MB_ICONINFORMATION);
+    if (!v.hotkey) MessageBoxW(win,L"Ctrl + Alt + P 已被占用，可点击托盘图标打开密码生成器。",L"密码生成器",MB_ICONINFORMATION);
     MSG msg{};
     while (GetMessageW(&msg,nullptr,0,0)>0) {
         if (msg.message==WM_KEYDOWN) {

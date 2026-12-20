@@ -13,12 +13,12 @@ constexpr int width = 456;
 enum Part { Panel, RandomTab, PhraseTab, PinTab, Preview, Slider, First, Second, Copy, Refresh, Close, Count };
 struct Box { int x, y, w, h; };
 constexpr Box bounds[] = {
-    {0,0,width,388}, {28,64,132,36},{162,64,132,36},{296,64,132,36},
-    {24,124,408,86}, {24,222,408,38}, {24,266,192,38}, {240,266,192,38},
-    {24,318,264,46},{300,318,132,46},{396,12,36,36}
+    {0,0,width,352}, {28,28,116,36},{146,28,116,36},{264,28,116,36},
+    {24,88,408,86}, {24,186,408,38}, {24,230,192,38}, {240,230,192,38},
+    {24,282,264,46},{300,282,132,46},{396,28,36,36}
 };
 constexpr wchar_t labels[][16] = {
-    L"LightKey",L"随机",L"易记",L"PIN",L"生成的密码",L"字符长度",
+    L"",L"随机",L"易记",L"PIN",L"生成的密码",L"字符长度",
     L"数字",L"符号",L"复制密码",L"换一个",L"收起到托盘"
 };
 struct View {
@@ -160,20 +160,14 @@ public:
         int w = view.box(id).w, h = view.box(id).h;
         auto& o = view.options;
         if (id == Panel) {
-            DrawIconEx(dc,view.px(24),view.px(16),view.icon,view.px(28),view.px(28),0,nullptr,DI_NORMAL);
-            text(L"LightKey",62,29,18,ink,700,false);
-            if (view.hotkey) {
-                round(280,18,104,24,6,white,line);
-                text(L"Ctrl + Alt + P",332,30,12,muted);
-            }
-            round(24,60,407,44,11,0xeff3f9);
+            round(24,24,359,44,11,0xeff3f9);
         } else if (id >= RandomTab && id <= PinTab) {
             g.Clear(color(0xeff3f9));
             bool active = id == RandomTab+o.mode;
             if (active || hot) round(1,1,w-3,h-3,8,active ? white : 0xf7faff,active?line:none);
             DWORD c = active || hot ? blue : muted;
-            glyph(id,48,18,c);
-            text(labels[id],79,18,14,c,active?600:400);
+            glyph(id,40,18,c);
+            text(labels[id],71,18,14,c,active?600:400);
         } else if (id == Preview) preview();
         else if (id == Slider) {
             text(view.label(id),0,19,14,ink,400,false);
