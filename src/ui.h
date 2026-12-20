@@ -10,15 +10,15 @@ namespace ui {
 using namespace light;
 using namespace Gdiplus;
 constexpr int width = 456;
-enum Part { Panel, RandomTab, PhraseTab, PinTab, Preview, Slider, First, Second, Copy, Refresh, Close, Count };
+enum Part { Panel, RandomTab, PhraseTab, PinTab, Preview, Slider, Length, First, Second, Copy, Refresh, Close, Count };
 struct Box { int x, y, w, h; };
 constexpr Box bounds[] = {
     {0,0,width,352}, {28,28,116,36},{146,28,116,36},{264,28,116,36},
-    {24,88,408,86}, {24,186,408,38}, {24,230,192,38}, {240,230,192,38},
+    {24,88,408,86}, {24,186,348,38}, {383,195,43,20}, {24,230,192,38}, {240,230,192,38},
     {24,282,264,46},{300,282,132,46},{396,28,36,36}
 };
 constexpr wchar_t labels[][16] = {
-    L"",L"随机",L"易记",L"PIN",L"生成的密码",L"字符长度",
+    L"",L"随机",L"易记",L"PIN",L"生成的密码",L"字符长度",L"",
     L"数字",L"符号",L"复制密码",L"换一个",L"收起到托盘"
 };
 struct View {
@@ -26,7 +26,7 @@ struct View {
     Secret secret;
     HICON icon{};
     int dpi = 96;
-    bool hotkey = false;
+    bool hotkey = false, editing = false;
     int px(int n) const { return MulDiv(n,dpi,96); }
     Box box(int id) const {
         auto b = bounds[id];
@@ -143,21 +143,22 @@ public:
         int n = int(wcslen(str));
         if (!n) {text(L"无法获取系统随机数，请重试",204,43,14,muted); return;}
         bool pin = view.options.mode == Pin;
-        int rows = (n+32)/33;
-        if (n > 99) rows = 3;
+        int rows = std::min(4,(n+32)/33);
         int size = pin ? 29 : n <= 23 ? 24 : n <= 28 ? 22 : 19;
-        if (rows > 1) size = rows == 3 ? 17 : 19;
+        if (rows > 1) size = rows == 4 ? (n>132 ? 15 : 16) : rows == 3 ? 17 : 19;
+        int maxCols = rows == 4 ? 40 : rows == 3 ? 36 : 33;
+        int halfStep = rows == 4 ? 9 : rows == 3 ? 11 : 14;
         int start = 0;
         for (int row = 0; row < rows; ++row) {
             int count = (n-start + rows-row-1)/(rows-row);
             if (view.options.mode == Phrase && row+1 < rows) {
-                for (int k = count+2; k >= count-5; --k) {
-                    if (str[start+k-1] == '-' && k <= 33 && n-start-k <= 34*(rows-row-1)) {
+                for (int k = std::min(count+3,maxCols); k >= std::max(1,count-6); --k) {
+                    if (str[start+k-1] == '-' && n-start-k <= maxCols*(rows-row-1)) {
                         count = k; break;
                     }
                 }
             }
-            text(str+start,204,43+(2*row-rows+1)*(rows==3?11:14),size,ink,600,true,true,count);
+            text(str+start,204,43+(2*row-rows+1)*halfStep,size,ink,600,true,true,count);
             start += count;
         }
     }
@@ -166,6 +167,7 @@ public:
         auto& o = view.options;
         if (id == Panel) {
             round(24,24,359,44,11,panel);
+            round(379,189,51,31,8,overlay,view.editing?accent:line,view.editing?1.5f:1.f);
         } else if (id >= RandomTab && id <= PinTab) {
             g.Clear(color(panel));
             bool active = id == RandomTab+o.mode;
@@ -184,10 +186,6 @@ public:
             if (hot || down) circle(x,19,13,halo);
             circle(x,19,9,accent);
             circle(x,19,6,overlay);
-            round(355,3,51,31,8,overlay,line);
-            wchar_t val[8];
-            swprintf(val,8,L"%d",length);
-            text(val,381,19,14,ink,600);
         } else if (id == First || id == Second) {
             bool on = id == First ? (o.mode == Phrase ? o.capitalize : o.digits) :
                                     (o.mode == Phrase ? o.suffix : o.symbols);

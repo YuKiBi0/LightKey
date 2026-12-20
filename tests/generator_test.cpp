@@ -32,7 +32,7 @@ int main() {
                     }
                     if (mode == Phrase) {
                         assert(lower && upper == (o.capitalize ? len : 0) && symbols >= len-1);
-                        assert(digits == int(o.suffix) && wcslen(s.text) <= 100);
+                        assert(digits == int(o.suffix) && wcslen(s.text) <= size_t(len * (maxWordLength + 1)));
                     }
                 }
             }
@@ -46,7 +46,22 @@ int main() {
         memset(p,0,n); p[n-1]=p[n-2]=255; return true;
     }));
     assert(!wcscmp(s.text,L"000000"));
-    o.length[Pin] = 13;
-    assert(!generate(o,s) && !s.text[0]);
+    for (auto mode : {Random, Phrase, Pin}) {
+        o.mode = mode;
+        for (int invalid : {ranges[mode].min-1, ranges[mode].max+1}) {
+            o.length[mode] = invalid;
+            assert(!generate(o,s) && !s.text[0]);
+        }
+    }
+    o.mode = Phrase;
+    o.length[Phrase] = 15;
+    o.suffix = true;
+    assert(generate(o,s,[](unsigned char* p,unsigned long n) {
+        // Index 2 is "abdominal", a nine-character word.
+        memset(p,0,n);
+        for (unsigned long i=0;i<n;i+=2) p[i]=2;
+        return true;
+    }));
+    assert(wcslen(s.text)==150 && s.text[149]=='2');
     puts("Generator checks passed");
 }
