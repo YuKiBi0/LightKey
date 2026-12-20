@@ -14,7 +14,7 @@ enum Part { Panel, RandomTab, PhraseTab, PinTab, Preview, Slider, First, Second,
 struct Box { int x, y, w, h; };
 constexpr Box bounds[] = {
     {0,0,width,388}, {28,64,132,36},{162,64,132,36},{296,64,132,36},
-    {24,124,408,86}, {24,226,408,38}, {24,274,192,38}, {240,274,192,38},
+    {24,124,408,86}, {24,222,408,38}, {24,266,192,38}, {240,266,192,38},
     {24,318,264,46},{300,318,132,46},{396,12,36,36}
 };
 constexpr wchar_t labels[][16] = {
@@ -90,7 +90,7 @@ public:
             round(-7,-7,10,11,2,none,c,1.6f);
             round(-3,-3,10,11,2,blue,c,1.6f); break;
         case Refresh:
-            g.DrawArc(&p,-7,-7,14,14,-29,285);
+            g.DrawArc(&p,-7,-7,14,14,15,317);
             seg(6,-8,6,-3); seg(6,-3,1,-3); break;
         case RandomTab:
             g.DrawBezier(&p,-7,-5,0,-5,-1,5,6,5);

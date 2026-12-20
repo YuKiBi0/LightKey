@@ -69,21 +69,24 @@ int main(int argc,char** argv) {
     assert(!v.secret.text[0]);
     if (argc==2 && !strcmp(argv[1],"--ci-clipboard")) {
         assert(GetEnvironmentVariableW(L"GITHUB_ACTIONS",nullptr,0));
-        assert(clipboard.copy(win,L"LightKey test"));
+        wcscpy(v.secret.text,L"LightKey test");
+        click(Copy);
+        assert(!v.secret.text[0] && !IsWindowVisible(win));
         assert(IsClipboardFormatAvailable(RegisterClipboardFormatW(L"ExcludeClipboardContentFromMonitorProcessing")));
-        assert(IsClipboardFormatAvailable(CF_UNICODETEXT));
-        clipboard.clear(win);
-        assert(IsClipboardFormatAvailable(CF_UNICODETEXT));
-        Sleep(30300);
+        DestroyWindow(win);
         MSG msg;
-        while (PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)) DispatchMessageW(&msg);
-        assert(!IsClipboardFormatAvailable(CF_UNICODETEXT));
-        assert(clipboard.copy(win,L"old"));
-        assert(OpenClipboard(win) && EmptyClipboard());
-        auto data=GlobalAlloc(GMEM_MOVEABLE|GMEM_ZEROINIT,16);
-        assert(SetClipboardData(CF_UNICODETEXT,data) && CloseClipboard());
-        clipboard.clear(win,true);
-        assert(IsClipboardFormatAvailable(CF_UNICODETEXT));
+        const auto start = GetTickCount64();
+        while (GetTickCount64()-start < 31000) {
+            while (PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)) DispatchMessageW(&msg);
+            Sleep(100);
+        }
+        assert(OpenClipboard(nullptr));
+        const auto data = GetClipboardData(CF_UNICODETEXT);
+        assert(data);
+        auto text = static_cast<const wchar_t*>(GlobalLock(data));
+        assert(text && !wcscmp(text,L"LightKey test"));
+        GlobalUnlock(data);
+        CloseClipboard();
     }
     if (argc==2 && !strcmp(argv[1],"--window")) {
         v.dpi=GetDpiForWindow(win);
@@ -94,7 +97,7 @@ int main(int argc,char** argv) {
         hideWindow();
         memory("tray");
     }
-    DestroyWindow(win);
+    if (IsWindow(win)) DestroyWindow(win);
     GdiplusShutdown(token);
     puts("Native UI checks passed");
 }

@@ -7,7 +7,7 @@ using namespace ui;
 constexpr wchar_t className[] = L"LightKey.Window.1";
 constexpr UINT trayMsg = WM_APP + 1, openMsg = WM_APP + 2;
 View v;
-Clipboard clipboard;
+
 HWND win, part[Count];
 UINT restartMsg;
 NOTIFYICONDATAW tray{};
@@ -85,7 +85,7 @@ void hideWindow() {
 void command(int id) {
     if (id==Close) { hideWindow(); return; }
     if (id==Copy) {
-        if (clipboard.copy(win,v.secret.text)) hideWindow();
+        if (copyPassword(win,v.secret.text)) hideWindow();
         else MessageBoxW(win,L"无法写入剪贴板，请稍后重试。",L"LightKey",MB_ICONWARNING);
         return;
     }
@@ -113,6 +113,7 @@ LRESULT CALLBACK control(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR key,DWO
     int id = int(key);
     switch (msg) {
     case WM_ERASEBKGND: return 1;
+    case WM_PRINTCLIENT: paint(reinterpret_cast<HDC>(wp),v,id); return 0;
     case WM_PAINT: {
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(hwnd,&ps);
@@ -172,7 +173,7 @@ void menu() {
     PostMessageW(win,WM_NULL,0,0);
     if (choice==1) showWindow();
     if (choice==2) MessageBoxW(win,L"LightKey 轻钥  1.0.0\n\n"
-        L"复制后 30 秒自动清除，退出时立即清除。\n\n"
+        L"本机生成，不保存密码历史。\n\n"
         L"EFF Long Wordlist · Joseph Bonneau, EFF\n"
         L"https://www.eff.org/dice\nCC BY 4.0 · https://creativecommons.org/licenses/by/4.0/",
         L"关于轻钥",MB_OK);
@@ -189,6 +190,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         return p.y<v.px(58) && p.x<v.px(395) ? HTCAPTION : HTCLIENT;
     }
     case WM_ERASEBKGND: return 1;
+    case WM_PRINTCLIENT: paint(reinterpret_cast<HDC>(wp),v,Panel); return 0;
     case WM_PAINT: {
         PAINTSTRUCT ps;
         HDC dc=BeginPaint(hwnd,&ps);
@@ -214,11 +216,8 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         if (lp==WM_LBUTTONUP) showWindow();
         if (lp==WM_RBUTTONUP) menu();
         return 0;
-    case WM_TIMER: clipboard.clear(hwnd); return 0;
     case WM_CLOSE: hideWindow(); return 0;
-    case WM_ENDSESSION: if (wp) clipboard.clear(hwnd,true); return 0;
     case WM_DESTROY:
-        clipboard.clear(hwnd,true);
         Shell_NotifyIconW(NIM_DELETE,&tray);
         UnregisterHotKey(hwnd,1);
         PostQuitMessage(0); return 0;
