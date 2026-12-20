@@ -46,7 +46,7 @@ int main(int argc,char** argv) {
     layout(true);
     v.dpi = 96;
     wcscpy(v.secret.text,L"F7kMt9RxvZ2hQb6Wp4YjTn8Da3Ncq5Ls");
-    render(L"build/random.png");
+    render(L"build/previews/random.png");
     click(Second);
     assert(v.options.symbols && Button_GetCheck(part[Second])==BST_CHECKED);
     SendMessageW(part[Slider],WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(334,19));
@@ -55,16 +55,16 @@ int main(int argc,char** argv) {
     click(PhraseTab);
     assert(v.options.mode==Phrase && wcslen(v.secret.text)>=23);
     wcscpy(v.secret.text,L"coral-meadow-still-cabin-flute-paper");
-    render(L"build/phrase.png");
+    render(L"build/previews/phrase.png");
     click(PinTab);
     assert(v.options.mode==Pin && wcslen(v.secret.text)==6);
     wcscpy(v.secret.text,L"013758");
-    render(L"build/pin.png");
+    render(L"build/previews/pin.png");
     click(RandomTab);
     assert(v.options.symbols && wcslen(v.secret.text)==64);
     v.dpi=144;
     wcscpy(v.secret.text,L"F7kMt9RxvZ2hQb6Wp4YjTn8Da3Ncq5Ls!a2G68ty@pT56?8x_ns4lkm56+D21!f2");
-    render(L"build/long.png");
+    render(L"build/previews/long.png");
     click(Close);
     assert(!v.secret.text[0]);
     if (argc==2 && !strcmp(argv[1],"--ci-clipboard")) {

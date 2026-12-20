@@ -20,8 +20,8 @@ jobs:
         shell: pwsh
         run: |
           $env:Path = "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin;$env:Path"
-          ./build.ps1
-          ./build/smoke.exe --ci-clipboard
+          ./scripts/build.ps1
+          ./build/tests/smoke.exe --ci-clipboard
       - uses: actions/upload-artifact@v4
         with:
           name: LightKey-Windows-x64
