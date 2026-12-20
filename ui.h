@@ -48,8 +48,12 @@ struct View {
     }
 };
 
-constexpr DWORD white = 0xffffff, ink = 0x152641, muted = 0x53637b, blue = 0x0961db,
-                line = 0xd8e0eb, tint = 0xf4f7fc, teal = 0x007682;
+// Tinta Paper, light variant. RGB values are independent of Windows COLORREF.
+constexpr DWORD paper = 0xf5f1e8, panel = 0xe6e2d9, overlay = 0xfaf7f0, subtle = 0xede5d8;
+constexpr DWORD ink = 0x2b2219, muted = 0x6b6155, disabled = 0x9b9184, line = 0xd8d1c5;
+constexpr DWORD accent = 0xb05336, hover = 0xddd7cc, pressed = 0xd2cbbf;
+constexpr DWORD number = 0x9e5a1e, punctuation = 0x6e6458;
+constexpr DWORD accentHover = 0xa44a2d, accentPressed = 0x893e28, halo = 0xebd9cd;
 constexpr DWORD none = 0xffffffff;
 inline Color color(DWORD c) { return Color(0xff000000 | c); }
 
@@ -59,6 +63,7 @@ class Canvas {
     Graphics g;
 public:
     Canvas(HDC d, const View& v) : dc(d), view(v), g(d) {
+        g.Clear(color(paper));
         g.SetSmoothingMode(SmoothingModeAntiAlias);
         g.ScaleTransform(v.dpi/96.f,v.dpi/96.f);
     }
@@ -78,7 +83,7 @@ public:
         g.FillEllipse(&b,x-r,y-r,2*r,2*r);
         if (border != none) { Pen p(color(border)); g.DrawEllipse(&p,x-r,y-r,2*r,2*r); }
     }
-    void glyph(int id, int x, int y, DWORD c) {
+    void glyph(int id, int x, int y, DWORD c, DWORD bg=paper) {
         auto saved = g.Save();
         g.TranslateTransform(float(x),float(y));
         Pen p(color(c),1.65f);
@@ -88,7 +93,7 @@ public:
         case Close: seg(-5,-5,5,5); seg(-5,5,5,-5); break;
         case Copy:
             round(-7,-7,10,11,2,none,c,1.6f);
-            round(-3,-3,10,11,2,blue,c,1.6f); break;
+            round(-3,-3,10,11,2,bg,c,1.6f); break;
         case Refresh:
             g.DrawArc(&p,-7,-7,14,14,15,317);
             seg(6,-8,6,-3); seg(6,-3,1,-3); break;
@@ -123,8 +128,8 @@ public:
         } else {
             for (int i = 0; i < length; ++i) {
                 auto ch = str[i];
-                DWORD tone = ch >= '0' && ch <= '9' ? blue :
-                    (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ? ink : teal;
+                DWORD tone = ch >= '0' && ch <= '9' ? number :
+                    (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ? ink : punctuation;
                 SetTextColor(dc,RGB(tone>>16,tone>>8,tone));
                 TextOutW(dc,left+i*ext.cx/length,top,str+i,1);
             }
@@ -133,7 +138,7 @@ public:
         DeleteObject(font);
     }
     void preview() {
-        round(1,1,405,83,12,0xf7faff,0xd8e5f8);
+        round(1,1,405,83,12,overlay,line);
         auto str = view.secret.text;
         int n = int(wcslen(str));
         if (!n) {text(L"无法获取系统随机数，请重试",204,43,14,muted); return;}
@@ -160,12 +165,12 @@ public:
         int w = view.box(id).w, h = view.box(id).h;
         auto& o = view.options;
         if (id == Panel) {
-            round(24,24,359,44,11,0xeff3f9);
+            round(24,24,359,44,11,panel);
         } else if (id >= RandomTab && id <= PinTab) {
-            g.Clear(color(0xeff3f9));
+            g.Clear(color(panel));
             bool active = id == RandomTab+o.mode;
-            if (active || hot) round(1,1,w-3,h-3,8,active ? white : 0xf7faff,active?line:none);
-            DWORD c = active || hot ? blue : muted;
+            if (active || hot) round(1,1,w-3,h-3,8,active ? paper : (down ? pressed : hover),active?line:none);
+            DWORD c = active || hot ? accentHover : muted;
             glyph(id,40,18,c);
             text(labels[id],71,18,14,c,active?600:400);
         } else if (id == Preview) preview();
@@ -175,11 +180,11 @@ public:
             int length = o.length[o.mode];
             int x = 91+MulDiv(243,length-range.min,range.max-range.min);
             round(91,17,243,4,2,line);
-            if (x > 91) round(91,17,x-91,4,2,blue);
-            if (hot || down) circle(x,19,13,0xe1edff);
-            circle(x,19,9,blue);
-            circle(x,19,6,white);
-            round(355,3,51,31,8,white,line);
+            if (x > 91) round(91,17,x-91,4,2,accent);
+            if (hot || down) circle(x,19,13,halo);
+            circle(x,19,9,accent);
+            circle(x,19,6,overlay);
+            round(355,3,51,31,8,overlay,line);
             wchar_t val[8];
             swprintf(val,8,L"%d",length);
             text(val,381,19,14,ink,600);
@@ -187,20 +192,20 @@ public:
             bool on = id == First ? (o.mode == Phrase ? o.capitalize : o.digits) :
                                     (o.mode == Phrase ? o.suffix : o.symbols);
             text(view.label(id),0,18,14,ink,400,false);
-            round(w-41,7,40,22,11,on ? (hot ? 0x054cbb : blue) : (hot ? 0x798aa1 : 0x9aa9bc));
-            circle(on ? w-12 : w-30,18,8,white);
+            round(w-41,7,40,22,11,on ? (hot ? accentHover : accent) : (hot ? muted : disabled));
+            circle(on ? w-12 : w-30,18,8,overlay);
         } else if (id == Copy || id == Refresh) {
             bool primary = id == Copy;
-            DWORD bg = primary ? (down?0x0345a5:hot?0x0054c4:blue) : (down?0xe1edff:hot?tint:white);
-            DWORD c = primary ? white : blue;
-            round(1,1,w-3,h-3,10,bg,primary?bg:0xacc8ed);
-            glyph(id,w/2-(primary?36:29),h/2,c);
+            DWORD bg = primary ? (down?accentPressed:hot?accentHover:accent) : (down?pressed:hot?hover:subtle);
+            DWORD c = primary ? overlay : accentHover;
+            round(1,1,w-3,h-3,10,bg,primary?bg:line);
+            glyph(id,w/2-(primary?36:29),h/2,c,bg);
             text(labels[id],w/2+12,h/2,15,c,600);
         } else if (id == Close) {
-            if (hot) round(1,1,w-2,h-2,8,tint);
+            if (hot) round(1,1,w-2,h-2,8,down?pressed:hover);
             glyph(id,18,18,muted);
         }
-        if (focus) round(2,2,w-5,h-5,7,none,id==Copy?white:blue,1.5);
+        if (focus) round(2,2,w-5,h-5,7,none,id==Copy?overlay:accent,1.5);
     }
 };
 
@@ -210,7 +215,7 @@ inline void paint(HDC target,const View& v,int id,bool hot=false,bool down=false
     HDC dc = CreateCompatibleDC(target);
     HBITMAP buf = CreateCompatibleBitmap(target,w,h);
     auto previous = SelectObject(dc,buf);
-    PatBlt(dc,0,0,w,h,WHITENESS);
+
     {
         Canvas canvas(dc,v);
         canvas.draw(id,hot,down,focus);

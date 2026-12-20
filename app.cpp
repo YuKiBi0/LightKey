@@ -172,7 +172,7 @@ void menu() {
     DestroyMenu(popup);
     PostMessageW(win,WM_NULL,0,0);
     if (choice==1) showWindow();
-    if (choice==2) MessageBoxW(win,L"密码生成器  1.0.0\n\n"
+    if (choice==2) MessageBoxW(win,L"密码生成器  1.0.1\n\n"
         L"本机生成，不保存密码历史。\n\n"
         L"EFF Long Wordlist · Joseph Bonneau, EFF\n"
         L"https://www.eff.org/dice\nCC BY 4.0 · https://creativecommons.org/licenses/by/4.0/",
